@@ -4,9 +4,9 @@ import http from 'node:http'
 import fs from 'node:fs'
 import util from 'node:util'
 import config from './config.js'
-import { loadPlugins } from './lib/handler.js'
-import { startAll, sessions } from './lib/sessions.js'
-import { startReminders } from './lib/reminders.js'
+import { loadPlugins } from './handler.js'
+import { startAll, sessions } from './sessions.js'
+import { startReminders } from './reminders.js'
 
 const started = Date.now()
 
