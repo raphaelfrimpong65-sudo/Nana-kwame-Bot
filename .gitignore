@@ -1,0 +1,9 @@
+node_modules/
+session/
+sessions/
+data/
+logs/
+saved/
+config.env
+*.log
+media/menu.*

@@ -1,0 +1,160 @@
+# 🖤 Shadow — WhatsApp Bot
+
+Your own WhatsApp bot, built from scratch on the open-source [Baileys](https://github.com/WhiskeySockets/Baileys) library.
+Every line is readable, and it only talks to WhatsApp (plus Google Gemini if you turn on AI). No outside session sites.
+
+## Commands (92)
+
+| Category | Commands |
+|---|---|
+| General | menu / help, ping, alive, owner |
+| Owner | mode, addsudo, delsudo, sudolist, allowai, antidelete (on/chat/off), stats, backup, restore, broadcast |
+| Multi-user | pair, unpair, sessions |
+| System | update (check GitHub), update now (install + restart), reboot |
+| Group | kick, add, promote, demote, tagall, hidetag, close, open, link, revoke, setname, setdesc, ginfo, admins, ban, unban, banlist, ephemeral, pin, unpin, rules, setrules, report, leave |
+| Protection | antilink (off/delete/warn/kick), antiflood, antitag, warn, resetwarn, warnlimit, warns, welcome, goodbye, setwelcome, setgoodbye |
+| Media | sticker (image/GIF/video, `crop`, `pack | author`), take, toimg, vv, antivv (p/g/off — revealed media is also saved in `saved/viewonce/`) |
+| Tools | afk, filter, stop, del, poll, jid, remind, note, calc, define, qr, save, tovn, toaudio |
+| AI | ai (also reads photos), aireset, transcribe, persona, summarise, autoreply, tito, imagine |
+| Fun | fancy, flip, dice, 8ball, joke, truth, dare, trivia, top, wouldyourather, neverhaveiever |
+
+Type `.menu` in WhatsApp for the full list, `.help kick` for one command.
+
+## Run it on your PC
+
+1. Install **Node.js 20.12 or newer** and **FFmpeg** (only needed for video stickers):
+   `winget install OpenJS.NodeJS.LTS` and `winget install Gyan.FFmpeg`
+2. In this folder: `npm install`
+3. Copy `config.env.example` to `config.env` and fill it in (at least `OWNER_NUMBER`).
+4. `npm start`
+5. Link the bot's WhatsApp (use a **spare number**):
+   - **QR:** scan the code shown in the terminal — WhatsApp › Linked devices › Link a device.
+   - **Pairing code:** put the bot's number in `PAIR_NUMBER`, start again, and enter the code under
+     Linked devices › Link a device › *Link with phone number instead*.
+
+The login is saved in the `session` folder. Delete that folder to link a different number.
+Settings (welcome messages, warnings, filters…) are saved in `data/database.json`.
+
+## Multi-user: run Shadow on more numbers
+
+From the main owner's WhatsApp, send `.pair 233XXXXXXXXX`. Shadow replies with a pairing code; the
+other person enters it on their phone (Linked devices › Link a device › Link with phone number instead).
+Their number then runs Shadow too — with its own settings, in private mode, and that person as its owner.
+
+- `.sessions` lists every number and its status
+- `.unpair 233XXXXXXXXX` disconnects and logs out a number
+
+Paired logins live in `sessions/<number>` and are restarted automatically. Each number uses roughly
+50–100 MB of RAM. Only pair people who agree: Shadow can read and send messages on their account.
+
+## Updating
+
+Send `.update` to see if GitHub has newer code, and `.update now` to download it and restart.
+Your `config.env`, logins (`session`, `sessions`), `data` and `logs` are never touched.
+Start Shadow with `start-shadow.bat` so `.reboot` and `.update now` can restart it.
+
+## Adding your own command
+
+Make a file in `plugins/`, for example `plugins/hello.js`:
+
+```js
+export const commands = [
+  { name: 'hello', category: 'fun', desc: 'Say hello', run: (ctx) => ctx.reply(`Hello ${ctx.pushName}!`) },
+]
+```
+
+Restart and `.hello` works. Options: `group: true`, `admin: true`, `botAdmin: true`, `owner: true`.
+
+## Tests
+
+`npm test` runs 68 offline checks with a fake WhatsApp connection (no phone needed).
+Three extra sticker checks run automatically when FFmpeg is installed.
+
+## View-once (`.vv` and `antivv`)
+
+Since a WhatsApp change in November 2026, view-once photos/videos/voice notes are **not
+delivered to web-style linked devices** (what Shadow looks like by default). WhatsApp sends
+only an empty placeholder, and its "resend from phone" request is ignored for this type.
+This is a server-side decision — no code can recover a placeholder.
+
+The one path that still receives the media is linking the bot as an **Android** companion:
+
+1. Put `DEVICE=android` in `config.env`.
+2. Stop Shadow.
+3. Delete the `session` folder (and `sessions/<number>` for every number added with `.pair`).
+4. Start Shadow again and link it with the QR code or pairing code.
+
+Then view-once media arrives normally, is saved in `saved/viewonce/`, and `.vv` / `antivv`
+work. If WhatsApp only sends a placeholder, `.vv` now says so instead of failing silently.
+
+This is experimental: it needs a fresh link, WhatsApp can close the path at any time, and
+WhatsApp **Business** primary accounts may refuse to link as Android. If it refuses, link
+back with `DEVICE=web` — everything except view-once still works.
+
+## Group moderation
+
+- `.ban` keeps someone out: they are removed now, and again automatically if they rejoin.
+  `.banlist` shows who is banned and `.unban` lets them back in.
+- `.antiflood 8 10` warns anyone sending more than 8 messages in 10 seconds.
+- `.antitag warn 8` stops mass mentions (default limit 10). Both accept
+  `off | delete | warn | kick`.
+- `.warnlimit 3` sets how many warnings this group allows before a removal (the default is
+  `WARN_LIMIT` in `config.env`).
+- `.ephemeral 24h` turns on disappearing messages (`off` turns them off).
+- `.pin` / `.unpin` (reply to a message) pin it for 24 hours.
+- `.setrules` saves the rules; every new member gets them in a private message. `.rules` shows them.
+- `.report` (reply to a message) forwards it privately to the group admins and the owner.
+
+## Reminders, notes and backups
+
+- `.remind 1h30m stretch` is stored in `data/reminders.json`, so it still fires after a restart.
+- `.note address | 12 Main St`, then `.note address` to read it; `.note` lists every note.
+- `.backup` sends a zip of the `data/` folder. Reply to that zip with `.restore` to load it back.
+  Shadow restarts itself, so run it with `start-shadow.bat` for the restart to happen.
+- `.broadcast message` (or reply to a photo/video) sends to every group Shadow is in. It only
+  works from the number in `OWNER_NUMBER`, and it pauses between groups.
+
+## AI auto-reply (Tito)
+
+Tito answers normal messages (never commands) in chats where auto-reply is on, and keeps a
+short memory of each chat. In a **private chat** you can start talking to Tito yourself with
+`.tito`. In **groups**, only the owner can switch it on; anyone else needs approval first.
+
+- `.tito` — private chat only: start talking to Tito here. `.tito off` stops it, and
+  `.tito <question>` asks one question without switching auto-reply on.
+- `.allowai 233XXXXXXXXX` — owner approves someone for group use (tagging or replying also works).
+- `.allowai del 233XXXXXXXXX` — remove their access. `.allowai` lists everyone approved.
+- `.autoreply on` / `.autoreply off` — reply with Tito in **this chat** (group or private).
+  The owner can always do this. An approved person can do it in their own private chat, and in
+  a group only if they are a group admin.
+- `.autoreply dms on` — owner only: answer **every** private chat, even ones never enabled.
+- `.autoreply all off` — owner only: global kill switch; `.autoreply all on` resumes.
+- `.autoreply` — show the current state.
+
+Anyone who tries to switch group auto-reply on without approval is told:
+`🔒 Sorry, ask Goddess Amanda for permission or contact boss Tito.`
+The names come from `AI_GATEKEEPER` and `AI_NAME` in `config.env`.
+
+Safety limits: one reply per chat every 5 seconds, no parallel calls in the same chat, links are
+left to `antilink`, and fixed filters win. It needs `GEMINI_API_KEY`; without a key it stays quiet.
+
+## Image generation
+
+`.imagine a lion wearing sunglasses` asks Gemini for a picture and sends it back.
+It uses the same `GEMINI_API_KEY` as Tito. If your key uses a different image model,
+change `AI_IMAGE_MODEL` in `config.env` (default `gemini-3.1-flash-image`).
+
+## Fun
+
+`.joke` tells a random clean joke. `.truth`, `.dare`, `.trivia`, `.wouldyourather` and
+`.neverhaveiever` keep a chat lively.
+
+## Safety
+
+- Use a spare number. WhatsApp can ban numbers used by unofficial bots, especially for spam.
+- `.broadcast` is owner-only but it is still mass messaging — use it rarely.
+- Never share your `session` folder or `config.env` — anyone with the session can use that WhatsApp.
+- `vv` (view-once) is owner-only and sends the media to your own chat.
+- View-once media is downloaded and kept in `saved/viewonce/` (with `index.json`) as soon as it
+  arrives, so `vv` still works after a restart or once the original download link expires.
+  Delete that folder to clear the copies.

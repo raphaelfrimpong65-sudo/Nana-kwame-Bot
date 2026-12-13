@@ -1,0 +1,26 @@
+{
+  "name": "shadow-bot",
+  "version": "1.0.0",
+  "description": "Shadow — a WhatsApp bot built on the open-source Baileys library",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node test/run-tests.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "adm-zip": "^0.6.1",
+    "baileys": "7.2.0",
+    "node-webpmux": "^3.2.1",
+    "pino": "^10.4.0",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}

@@ -1,0 +1,47 @@
+// Shadow settings. Values come from config.env (or the host's environment variables).
+import fs from 'node:fs'
+
+if (fs.existsSync('config.env')) process.loadEnvFile('config.env')
+
+const list = (v) => (v || '').split(',').map((s) => s.trim()).filter(Boolean)
+
+export default {
+  BOT_NAME: process.env.BOT_NAME || 'Shadow',
+  PREFIX: process.env.PREFIX || '.',
+  // your number(s) in international format, no + (e.g. 233501234567). Comma-separate several.
+  OWNER_NUMBER: list(process.env.OWNER_NUMBER).map((n) => n.replace(/\D/g, '')),
+  OWNER_NAME: process.env.OWNER_NAME || 'Shadow Owner',
+  // public = everyone can use commands, private = only the owner
+  MODE: (process.env.MODE || 'public').toLowerCase(),
+  // when 'on', only numbers linked to Shadow and owners can use commands (everyone else ignored)
+  CONNECTED_ONLY: (process.env.CONNECTED_ONLY || 'off').toLowerCase(),
+  // set this to link with a pairing code instead of scanning a QR (the bot's own number)
+  PAIR_NUMBER: (process.env.PAIR_NUMBER || '').replace(/\D/g, ''),
+  STICKER_PACK: process.env.STICKER_PACK || 'Shadow',
+  STICKER_AUTHOR: process.env.STICKER_AUTHOR || 'Shadow Bot',
+  WARN_LIMIT: Number(process.env.WARN_LIMIT || 3),
+  // free key from https://aistudio.google.com/apikey
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
+  AI_MODEL: process.env.AI_MODEL || 'gemini-3.5-flash-lite',
+  // what the AI assistant calls itself (separate from the bot's own BOT_NAME)
+  AI_NAME: process.env.AI_NAME || 'Tito',
+  // who other people are told to ask before they can switch AI auto-reply on
+  AI_GATEKEEPER: process.env.AI_GATEKEEPER || 'Goddess Amanda',
+  // how long auto-reply waits before answering, so it feels human and not instant (seconds)
+  AUTOREPLY_DELAY: Number(process.env.AUTOREPLY_DELAY) || 15,
+  // model used by .imagine (image generation); change it if your key uses another one.
+  // gemini-3-pro-image = Nano Banana Pro (best quality). If your free key rejects it,
+  // set AI_IMAGE_MODEL=gemini-3.1-flash-image (Nano Banana 2, free-tier friendly).
+  AI_IMAGE_MODEL: process.env.AI_IMAGE_MODEL || 'gemini-3-pro-image',
+  TIMEZONE: process.env.TZ || 'Africa/Accra',
+  // web port so free hosts see the bot as "running" (and for uptime pings)
+  PORT: Number(process.env.PORT || 0),
+  // picture sent with the menu (leave the file out to send the menu as plain text)
+  MENU_IMAGE: process.env.MENU_IMAGE || 'media/menu.jpg',
+  SESSION_DIR: process.env.SESSION_DIR || 'session',
+  DATA_FILE: process.env.DATA_FILE || 'data/database.json',
+  // 'web' (default) or 'android'. WhatsApp withholds view-once media from web-style
+  // linked devices; an Android-style companion still receives it (experimental).
+  // Changing this needs a fresh link: delete session/ and link again.
+  DEVICE: (process.env.DEVICE || 'web').toLowerCase(),
+}
